@@ -5,16 +5,16 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '0 6 * * *' # daily rebuild so Notion edits reach the live site
+    - cron: '0 6 * * *' # daily: translate the next portion of the archive and redeploy
 
 permissions:
-  contents: read
+  contents: write # commit new machine translations back to content/translations
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false # never throw away a translation run halfway
 
 jobs:
   build:
@@ -26,22 +26,30 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - name: Restore translation + media cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            translations.cache.json
-            public/notion-media
-          key: site-cache-${{ github.run_id }}
-          restore-keys: |
-            site-cache-
+
+      - name: Translate the next portion (DeepL, within the daily budget)
+        continue-on-error: true # a DeepL outage must never block publishing
+        env:
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          TRANSLATE_BUDGET: '32000'
+        run: npm run translate
+
+      - name: Save new translations to the repo
+        run: |
+          if [ -n "$(git status --porcelain content/translations)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add content/translations
+            git commit -m "Machine translations: daily portion"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No new translations."
+          fi
+
       - name: Build static site
         env:
           BUILD_TARGET: export
-          TRANSLATE_PROVIDER: deepl
-          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
-          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
-          NOTION_UNIVERSES_DB_ID: 84eb913e738e41b5a36de1bb52146dff
           NEXT_PUBLIC_SITE_URL: https://t1mvae.github.io/althistory-next
         run: |
           npm run build

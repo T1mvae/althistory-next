@@ -3,47 +3,34 @@ export type Locale = 'en' | 'ru' | 'pt' | 'uk';
 export const LOCALES: Locale[] = ['en', 'ru', 'pt', 'uk'];
 export const DEFAULT_LOCALE: Locale = 'en';
 
-export interface TimelineEvent {
-  year: string;
-  label: string;
-  text: string;
-}
-
-export interface Faction {
-  name: string;
-  note: string;
-}
-
-export interface Character {
-  name: string;
-  role: string;
-}
-
 /** The lightweight shape used for cards, grids and filters. */
 export interface UniverseMeta {
   id: string;
   slug: string;
   name: string;
+  /** Draft | Active | Expanded (labels in lib/taxonomy.ts) */
   status: string;
+  /** althistory | fandom */
   type: string;
+  /** category key from the archive index (antiquity, rus, ussr, …) */
   era: string;
   region: string[];
   tags: string[];
+  /** languages the full text is available in, e.g. ["RU", "EN"] */
   languages: string[];
   featured: boolean;
   cover?: string;
   lastUpdated: string;
   /** stable 0-359 hue derived from the slug, drives the cover gradient */
   hue: number;
-  /** short blurb shown on cards (parsed from the page body) */
   summary: string;
   pod: string;
-  /** localized name + summary (RU is the original; EN/PT/UK machine-translated) */
+  /** localized name + summary (RU is the original) */
   nameByLocale?: Record<Locale, string>;
   summaryByLocale?: Record<Locale, string>;
 }
 
-/** A single styled span of rich text from Notion. */
+/** A single styled span of rich text. */
 export interface RichSpan {
   text: string;
   bold?: boolean;
@@ -54,7 +41,7 @@ export interface RichSpan {
   href?: string;
 }
 
-/** A serialisable Notion block (with its children), for faithful rendering. */
+/** A serialisable content block (with its children), for rendering. */
 export interface BlockNode {
   id: string;
   type: string;
@@ -70,8 +57,8 @@ export interface BlockNode {
   href?: string;
 }
 
-/** The full shape used on a universe detail page — the whole Notion body in
- *  every locale (RU is the original; EN/PT/UK are machine-translated). */
+/** A universe page: the full text in every locale it has been translated into
+ *  (RU is always present; missing locales fall back to RU on the client). */
 export interface UniverseDetail extends UniverseMeta {
-  bodyByLocale: Record<Locale, BlockNode[]>;
+  bodyByLocale: Partial<Record<Locale, BlockNode[]>>;
 }

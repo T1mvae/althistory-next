@@ -8,7 +8,7 @@ import { Footer } from '@/components/Footer';
 const spectral = Spectral({
   weight: ['300', '400', '500', '600'],
   style: ['normal', 'italic'],
-  subsets: ['latin'],
+  subsets: ['latin', 'cyrillic'],
   variable: '--font-spectral',
   display: 'swap',
 });
@@ -20,7 +20,7 @@ const plexSans = IBM_Plex_Sans({
 });
 const plexMono = IBM_Plex_Mono({
   weight: ['400', '500'],
-  subsets: ['latin'],
+  subsets: ['latin', 'cyrillic'],
   variable: '--font-plex-mono',
   display: 'swap',
 });

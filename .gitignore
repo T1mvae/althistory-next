@@ -8,8 +8,9 @@
 *.tsbuildinfo
 next-env.d.ts
 
-# Downloaded Notion media (regenerated at build)
+# Leftovers from the old Notion-based pipeline
 /public/notion-media
-
-# Build-time translation cache (persisted via Actions cache, not git)
 translations.cache.json
+
+# Work files of hand translations in progress
+content/universes/*/*.part-*.md

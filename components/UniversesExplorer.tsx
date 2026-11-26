@@ -3,7 +3,18 @@
 import { useMemo, useState } from 'react';
 import { UniverseCard } from './UniverseCard';
 import { usePrefs } from '@/lib/prefs';
+import { CATEGORY, STATUS, TYPE, label } from '@/lib/taxonomy';
 import type { UniverseMeta } from '@/lib/types';
+
+const ORDER: Partial<Record<string, string[]>> = {
+  era: Object.keys(CATEGORY),
+  status: ['Expanded', 'Active', 'Draft'],
+  language: ['RU', 'EN', 'UK', 'PT'],
+};
+const byOrder = (key: string, xs: string[]) => {
+  const o = ORDER[key];
+  return o ? [...xs].sort((a, b) => o.indexOf(a) - o.indexOf(b)) : xs;
+};
 
 type FilterKey = 'era' | 'genre' | 'status' | 'region' | 'language' | 'tag';
 
@@ -44,7 +55,7 @@ export function UniversesExplorer({ universes }: { universes: UniverseMeta[] }) 
     if (filters.language && !u.languages.includes(filters.language)) return false;
     if (filters.tag && !u.tags.includes(filters.tag)) return false;
     if (q) {
-      const hay = `${u.name} ${u.nameByLocale?.[locale] || ''} ${u.summaryByLocale?.[locale] || u.summary} ${u.tags.join(' ')}`.toLowerCase();
+      const hay = `${u.name} ${u.nameByLocale?.[locale] || ''} ${u.summary} ${u.summaryByLocale?.[locale] || ''} ${label(CATEGORY, u.era, locale)} ${u.tags.join(' ')}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -58,14 +69,21 @@ export function UniversesExplorer({ universes }: { universes: UniverseMeta[] }) 
     setSearch('');
   };
 
-  const rows: [FilterKey, string, string[]][] = [
-    ['era', t.f_era, opts.era],
-    ['genre', t.f_genre, opts.genre],
-    ['status', t.f_status, opts.status],
-    ['region', t.f_region, opts.region],
-    ['language', t.f_language, opts.language],
-    ['tag', t.f_tags, opts.tag],
-  ];
+  const rows = (
+    [
+      ['era', t.f_era, opts.era],
+      ['genre', t.f_genre, opts.genre],
+      ['status', t.f_status, opts.status],
+      ['region', t.f_region, opts.region],
+      ['language', t.f_language, opts.language],
+      ['tag', t.f_tags, opts.tag],
+    ] as [FilterKey, string, string[]][]
+  )
+    .filter(([, , values]) => values.length > 0)
+    .map(([k, l, values]) => [k, l, byOrder(k, values)] as [FilterKey, string, string[]]);
+
+  const display = (k: FilterKey, v: string) =>
+    k === 'era' ? label(CATEGORY, v, locale) : k === 'genre' ? label(TYPE, v, locale) : k === 'status' ? label(STATUS, v, locale) : v;
 
   const chip = (active: boolean): React.CSSProperties =>
     active
@@ -113,7 +131,7 @@ export function UniversesExplorer({ universes }: { universes: UniverseMeta[] }) 
                   className="rounded-[7px] px-3 py-1.5 font-sans text-[12.5px]"
                   style={chip(filters[key] === v)}
                 >
-                  {v}
+                  {display(key, v)}
                 </button>
               ))}
             </div>

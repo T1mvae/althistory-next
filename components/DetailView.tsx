@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePrefs } from '@/lib/prefs';
 import { NotionBlocks } from './NotionBlocks';
 import { statusStyle, heroStyle } from '@/lib/style';
+import { CATEGORY, STATUS, TYPE, label } from '@/lib/taxonomy';
 import type { UniverseDetail } from '@/lib/types';
 
 export function DetailView({ u }: { u: UniverseDetail }) {
@@ -13,7 +14,8 @@ export function DetailView({ u }: { u: UniverseDetail }) {
 
   const name = u.nameByLocale?.[locale] || u.name;
   const summary = u.summaryByLocale?.[locale] || u.summary || '';
-  const body = u.bodyByLocale[locale] || u.bodyByLocale.ru;
+  const translated = !!u.bodyByLocale[locale];
+  const body = u.bodyByLocale[locale] || u.bodyByLocale.ru || [];
 
   const share = () => {
     try {
@@ -24,9 +26,9 @@ export function DetailView({ u }: { u: UniverseDetail }) {
   };
 
   const meta: [string, string][] = [
-    [t.d_era, u.era],
-    [t.d_region, u.region.join(' · ')],
+    [t.d_era, label(CATEGORY, u.era, locale)],
     [t.d_langs, u.languages.join(' · ')],
+    [t.d_updated, u.lastUpdated ? new Date(u.lastUpdated).toLocaleDateString(locale) : ''],
   ];
 
   return (
@@ -49,9 +51,11 @@ export function DetailView({ u }: { u: UniverseDetail }) {
               className="rounded-full px-2.5 py-[5px] font-mono text-[11px] uppercase tracking-[0.1em]"
               style={statusStyle(u.status)}
             >
-              {u.status}
+              {label(STATUS, u.status, locale)}
             </span>
-            <span className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-white/80">{u.type}</span>
+            <span className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-white/80">
+              {label(TYPE, u.type, locale)}
+            </span>
           </div>
           <h1 className="mb-4 max-w-[780px] font-serif text-[44px] font-medium leading-[1.05] text-white md:text-[56px]">
             {name}
@@ -64,9 +68,9 @@ export function DetailView({ u }: { u: UniverseDetail }) {
           <div className="flex flex-wrap items-end gap-7">
             {meta
               .filter(([, v]) => v)
-              .map(([label, value]) => (
-                <div key={label}>
-                  <div className="mb-[5px] font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">{label}</div>
+              .map(([lbl, value]) => (
+                <div key={lbl}>
+                  <div className="mb-[5px] font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">{lbl}</div>
                   <div className="font-sans text-[14px] text-white">{value}</div>
                 </div>
               ))}
@@ -81,9 +85,19 @@ export function DetailView({ u }: { u: UniverseDetail }) {
         </div>
       </section>
 
-      {/* BODY — the full Notion page, rendered faithfully */}
+      {/* BODY — the full text of the world, in the chosen language when available */}
       <div className="mx-auto max-w-[1080px] px-8 pb-24 pt-12">
-        <NotionBlocks blocks={body} />
+        {!translated && locale !== 'ru' && (
+          <div
+            className="mb-8 max-w-[720px] rounded-xl px-5 py-4 font-sans text-[14px] leading-[1.6]"
+            style={{ background: 'var(--gold-soft)', border: '1px solid var(--line)', color: 'var(--fg)' }}
+          >
+            {t.d_untranslated}
+          </div>
+        )}
+        <div lang={translated ? locale : 'ru'}>
+          <NotionBlocks blocks={body} />
+        </div>
       </div>
     </div>
   );
